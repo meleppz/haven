@@ -43,7 +43,7 @@ function receiptHtml(r: Receipt) {
 
 // L83.3 Pembayaran Berhasil (Figma "Pembayaran berhasil - Splash"; same motion as the other splash screens).
 export default function PaymentSuccess() {
-  const { ref } = useLocalSearchParams<{ bookingId: string; ref: string }>();
+  const { bookingId, ref } = useLocalSearchParams<{ bookingId: string; ref: string }>();
   const router = useRouter();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
@@ -75,7 +75,15 @@ export default function PaymentSuccess() {
 
   return (
     <SplashScene title="Pembayaran Berhasil!" body={"Terima kasih telah menyelesaikan transaksi!\nJadwal konsultasi telah tercatat."} mascot="celebrate">
-      <Button label="Unduh Bukti Pembayaran" loading={busy} onPress={download} />
+      {/* BR-23: next step after paying. */}
+      <Button
+        label="Isi Tes Awal"
+        onPress={() => {
+          router.dismissAll();
+          router.push({ pathname: "/screening/[bookingId]", params: { bookingId: String(bookingId) } });
+        }}
+      />
+      <Button label="Unduh Bukti Pembayaran" variant="outline" loading={busy} onPress={download} />
       <Button label="Kembali ke Beranda" variant="outline" onPress={() => goTo(HOME)} />
       <Pressable accessibilityRole="link" hitSlop={10} onPress={() => goTo("/sessions")} style={{ alignSelf: "center", paddingVertical: 8 }}>
         <Text variant="bodyM" color={colors.text.brand} style={{ fontFamily: fontFamily.bodySemibold, textDecorationLine: "underline" }}>

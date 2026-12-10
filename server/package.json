@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "db:generate": "prisma generate",
     "db:reset": "prisma migrate reset --force && prisma db seed",
-    "db:seed": "prisma db seed"
+    "db:seed": "prisma db seed",
+    "db:slots": "tsx prisma/slots.ts"
   },
   "keywords": [],
   "author": "",

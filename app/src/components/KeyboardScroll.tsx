@@ -17,9 +17,11 @@ export function KeyboardAwareScrollView({ children, onScroll, ...rest }: ScrollV
   useEffect(() => {
     const reveal = (delay: number) =>
       setTimeout(() => {
-        const input = TextInput.State.currentlyFocusedInput();
+        // No keyboard (always the case on web, which also lacks currentlyFocusedInput): nothing to reveal.
         const top = keyboardTop.current;
-        if (!input || top === null) return;
+        if (top === null) return;
+        const input = TextInput.State.currentlyFocusedInput();
+        if (!input) return;
         input.measureInWindow((_x, y, _w, h) => {
           const overlap = y + h + GAP - top;
           if (overlap > 0) ref.current?.scrollTo({ y: offsetY.current + overlap, animated: true });

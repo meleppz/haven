@@ -9,6 +9,7 @@ import { CONCERNS } from "../constants.js";
 import { config } from "../config.js";
 import { prisma } from "../db.js";
 import { createInvoice, handlePaymentWebhook, paymentStatus, paymentSummary, receipt } from "../flows/payment-flow.js";
+import { SCREENING, submitScreening } from "../services/screening.js";
 import { createBooking, recommendExperts } from "../flows/registration-flow.js";
 import * as session from "../flows/session-flow.js";
 import { forbidden, invalid, notFound } from "../lib/errors.js";
@@ -247,6 +248,22 @@ api.get("/bookings/:id/payment-summary", async (req, res) => {
 api.post("/bookings/:id/invoice", async (req, res) => {
   const b = parse(z.object({ method: z.enum(["QRIS", "BANK_TRANSFER", "VIRTUAL_ACCOUNT", "EWALLET"]) }), req.body);
   res.status(201).json(await createInvoice(authOf(req).clientId, String(req.params.id), b.method));
+});
+
+// BR-23 Tes Awal: the app only displays what the server sends.
+api.get("/screening", (_req, res) => {
+  res.json(SCREENING);
+});
+
+api.post("/bookings/:id/screening", async (req, res) => {
+  const b = parse(
+    z.object({
+      answers: z.array(z.number().int().min(0).max(1)).length(SCREENING.questions.length, "Jawab semua pertanyaan dulu ya"),
+      consent: z.literal(true, "Setujui dulu agar hasilnya bisa dibaca psikologmu"),
+    }),
+    req.body,
+  );
+  res.status(201).json(await submitScreening(authOf(req).clientId, String(req.params.id), b.answers));
 });
 
 api.post("/bookings/:id/join", async (req, res) => {

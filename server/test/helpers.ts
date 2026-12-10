@@ -77,6 +77,9 @@ export const createSlot = (expertId: string, startAt: Date, status: "AVAILABLE" 
 
 export const auth = (token: string) => ({ Authorization: `Bearer ${token}` });
 
+/** BR-23: the pre-session test, needed before a paid session can be joined. */
+export const screen = (bookingId: string) => prisma.screening.create({ data: { bookingId, answers: "[]", score: 0, urgent: false } });
+
 /** Books through the real API. */
 export async function book(token: string, body: Record<string, unknown>) {
   return http().post("/api/bookings").set(auth(token)).send(body);

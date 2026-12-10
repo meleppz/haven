@@ -154,6 +154,7 @@ model Booking {
   messages        Message[]
   note            SessionNote?
   review          Review?
+  screening       Screening?
 
   @@index([slotId])
   @@index([clientId, status])
@@ -193,6 +194,16 @@ model Message {
   imagePath String?
   readAt    DateTime?
   createdAt DateTime  @default(now())
+}
+
+// BR-23 Tes Awal: one self-screening per booking.
+model Screening {
+  bookingId  String   @id
+  booking    Booking  @relation(fields: [bookingId], references: [id])
+  answers    String // JSON array of 0-3
+  score      Int // number of "Ya" answers (SRQ-20)
+  urgent     Boolean // item 17 answered "Ya"
+  createdAt  DateTime @default(now())
 }
 
 model SessionNote {

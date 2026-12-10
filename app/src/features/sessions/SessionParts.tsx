@@ -32,10 +32,10 @@ function ModeIcon({ mode }: { mode: Booking["mode"] }) {
 /** "23.00-24.00" from the slot label ("23.00-24.00"). */
 const slotWhen = (b: Booking) => `${longDate(b.slot.startAt)}, ${b.slot.label}`;
 
-type UpcomingProps = { booking: Booking; onJoin: () => void; onCancel: () => void; onReschedule: () => void; joining?: boolean };
+type UpcomingProps = { booking: Booking; onScreening: () => void; onJoin: () => void; onCancel: () => void; onReschedule: () => void; joining?: boolean };
 
 /** L22.1 upcoming card. Inside the join window (BR-13): "Masuk ke Ruang Konsultasi" + red caption. Otherwise cancel/reschedule (BR-18). */
-export function UpcomingCard({ booking: b, onJoin, onCancel, onReschedule, joining }: UpcomingProps) {
+export function UpcomingCard({ booking: b, onScreening, onJoin, onCancel, onReschedule, joining }: UpcomingProps) {
   return (
     <View style={styles.upcoming}>
       <View style={{ gap: 4 }}>
@@ -62,6 +62,19 @@ export function UpcomingCard({ booking: b, onJoin, onCancel, onReschedule, joini
           ) : null}
         </View>
       </View>
+      {/* BR-23: the Tes Awal is mandatory before entering. */}
+      {b.screening ? (
+        <Text variant="bodyS" color={colors.text.secondary}>
+          Tes awal sudah diisi
+        </Text>
+      ) : b.status === "PAID" ? (
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+          <Text variant="bodyS" color={colors.text.danger} style={{ flex: 1 }}>
+            Tes awal belum diisi
+          </Text>
+          <Button label="Isi Tes Awal" variant="secondary" size="sm" onPress={onScreening} />
+        </View>
+      ) : null}
       {b.canJoin ? (
         <View style={{ alignItems: "flex-end", gap: 4 }}>
           <Button label="Masuk ke Ruang Konsultasi" loading={joining} onPress={onJoin} style={{ alignSelf: "flex-end" }} />

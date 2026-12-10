@@ -1,21 +1,23 @@
 // SC-05 Pendaftaran: booking reads, cancel/reschedule (BR-18) and reviews (BR-17).
 import { config } from "../config.js";
 import { prisma } from "../db.js";
-import type { Booking, Expert, Invoice, Review, SessionNote, Slot, Transaction } from "../generated/prisma/client.js";
+import type { Booking, Expert, Invoice, Review, Screening, SessionNote, Slot, Transaction } from "../generated/prisma/client.js";
 import { conflict, forbidden, invalid, notFound } from "../lib/errors.js";
 import { MIN_MS, slotLabel, wibDateKey } from "../lib/time.js";
 import { clock } from "../sim/clock.js";
+import { screeningDto } from "./screening.js";
 
 type FullBooking = Booking & {
   expert: Expert;
   slot: Slot;
   note: SessionNote | null;
   review: Review | null;
+  screening: Screening | null;
   transaction: Transaction | null;
   invoices?: Invoice[];
 };
 
-export const BOOKING_INCLUDE = { expert: true, slot: true, note: true, review: true, transaction: true } as const;
+export const BOOKING_INCLUDE = { expert: true, slot: true, note: true, review: true, transaction: true, screening: true } as const;
 
 export type JoinState = "TOO_EARLY" | "OPEN" | "ENDED";
 
@@ -51,6 +53,8 @@ export function toBookingDto(b: FullBooking, now = clock.now()) {
     inProgress: b.status === "IN_SESSION" || (live && state === "OPEN" && now >= b.slot.startAt),
     startsInMinutes: Math.ceil((b.slot.startAt.getTime() - now.getTime()) / MIN_MS),
     e2eAccepted: b.e2eAcceptedAt !== null,
+    // BR-23: null until the pre-session test is filled; joining needs it.
+    screening: b.screening ? screeningDto(b.screening) : null,
     joinedAt: b.joinedAt?.toISOString() ?? null,
     endedAt: b.endedAt?.toISOString() ?? null,
     durationMinutes: b.durationMinutes,

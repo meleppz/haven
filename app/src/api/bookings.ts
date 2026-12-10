@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import type { ScreeningResult } from "./screening";
 import type { Mode } from "./experts";
 
 // Booking + payment API (handoff §9; server flows/registration-flow.ts and flows/payment-flow.ts).
@@ -25,6 +26,8 @@ export type Booking = {
   inProgress: boolean;
   startsInMinutes: number;
   e2eAccepted: boolean;
+  // BR-23: null until the Tes Awal is filled; the server refuses to open the session without it.
+  screening: ScreeningResult | null;
   joinedAt: string | null;
   endedAt: string | null;
   durationMinutes: number | null;

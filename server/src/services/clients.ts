@@ -166,6 +166,7 @@ export async function deleteAccount(clientId: string) {
       await tx.expert.update({ where: { id: e.id }, data: { ratingCount: count, ratingAvg: avg } });
     }
     await tx.message.deleteMany({ where: { bookingId: { in: ids } } });
+    await tx.screening.deleteMany({ where: { bookingId: { in: ids } } });
     await tx.sessionNote.deleteMany({ where: { bookingId: { in: ids } } });
     await tx.review.deleteMany({ where: { bookingId: { in: ids } } });
     await tx.transaction.deleteMany({ where: { bookingId: { in: ids } } });

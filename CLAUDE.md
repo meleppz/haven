@@ -34,5 +34,5 @@ Mental-health teleconsultation prototype for Indonesian students and young worke
 - Server (from `server/`): `npm run dev`, `npm run db:reset`, `npm test`.
 - Phone networking: set `EXPO_PUBLIC_API_URL=http://<LAN-IP>:3000`; server binds `0.0.0.0`. `EXPO_PUBLIC_DEMO_MODE=1` and `DEMO_MODE=1` enable the dev menu and simulations.
 - Run typecheck and lint before declaring any task done. Lint uses strict React Compiler rules (no `setState` in effects, no `ref.current` in render).
-- Server tests: `npm test` in `server/` (93 tests). Regenerate Figma art with `npm run gen:art` / `npm run gen:icons` in `app/` (see handoff "Assets").
+- Server tests: `npm test` in `server/` (103 tests). Regenerate Figma art with `npm run gen:art` / `npm run gen:icons` in `app/` (see handoff "Assets").
 - Figma: file key `Kc2HLkoteXoZwBK2BgCGtk`. Export mascots/icons as **SVG** (PNG bakes in a black frame background).

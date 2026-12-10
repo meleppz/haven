@@ -33,13 +33,17 @@ export default function RuangKonsultasi() {
   const [cancelStep, setCancelStep] = useState<CancelStep>(null);
   const [cancelling, setCancelling] = useState(false);
   const [tooLate, setTooLate] = useState(false);
+  const [needsTest, setNeedsTest] = useState<Booking | null>(null);
 
   const items = upcoming.data?.items ?? [];
   const marked = items.map((b) => fromKey(b.slot.date));
   const dayKey = day ? format(day, "yyyy-MM-dd") : null;
   const shown = dayKey ? items.filter((b) => b.slot.date === dayKey) : items;
 
+  const openScreening = (b: Booking) => router.push({ pathname: "/screening/[bookingId]", params: { bookingId: b.id } });
+
   const join = async (b: Booking) => {
+    if (b.status === "PAID" && !b.screening) return setNeedsTest(b); // BR-23; the server enforces it too
     setJoiningId(b.id);
     try {
       await joinSession(b.id);
@@ -120,6 +124,7 @@ export default function RuangKonsultasi() {
                 key={b.id}
                 booking={b}
                 joining={joiningId === b.id}
+                onScreening={() => openScreening(b)}
                 onJoin={() => join(b)}
                 onCancel={() => setCancelStep({ booking: b, penalty: false })}
                 onReschedule={() => reschedule(b)}
@@ -175,6 +180,21 @@ export default function RuangKonsultasi() {
         secondaryLabel="Kembali"
         onSecondary={() => setCancelStep(null)}
         danger
+      />
+      <BottomSheet
+        visible={!!needsTest}
+        onClose={() => setNeedsTest(null)}
+        mascot="happySmall"
+        title="Isi tes awal dulu ya"
+        body="Sekitar 5 menit saja, supaya psikologmu punya gambaran sebelum sesi dimulai."
+        ctaLabel="Isi Tes Awal"
+        onCta={() => {
+          const b = needsTest!;
+          setNeedsTest(null);
+          openScreening(b);
+        }}
+        secondaryLabel="Nanti saja"
+        onSecondary={() => setNeedsTest(null)}
       />
       <BottomSheet
         visible={tooLate}

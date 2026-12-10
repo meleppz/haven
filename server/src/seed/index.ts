@@ -12,6 +12,7 @@ type Db = PrismaClient;
 
 export async function resetDatabase(db: Db = defaultDb) {
   await db.message.deleteMany();
+  await db.screening.deleteMany();
   await db.sessionNote.deleteMany();
   await db.review.deleteMany();
   await db.transaction.deleteMany();

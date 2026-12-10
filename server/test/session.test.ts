@@ -4,7 +4,7 @@ import { addMinutes } from "../src/lib/time.js";
 import { createPaidBooking } from "../src/seed/index.js";
 import { ahli } from "../src/sim/ahli.js";
 import { clock } from "../src/sim/clock.js";
-import { auth, createClient, createExpert, http, resetAll } from "./helpers.js";
+import { auth, createClient, createExpert, http, resetAll, screen } from "./helpers.js";
 
 // 10:00 WIB on a fixed day; the session runs 10:00-11:00.
 const START = new Date("2026-12-01T03:00:00Z");
@@ -15,6 +15,7 @@ async function paidBooking(mode: "CHAT" | "VIDEO" = "VIDEO") {
   const expert = await createExpert();
   const client = await createClient();
   const booking = await createPaidBooking(prisma, { clientId: client.clientId, expertId: expert.id, startAt: START, mode });
+  await screen(booking.id); // BR-23
   return { expert, client, booking };
 }
 

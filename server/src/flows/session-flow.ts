@@ -7,6 +7,7 @@ import { conflict, forbidden, notFound } from "../lib/errors.js";
 import { parseList } from "../lib/json.js";
 import { clock } from "../sim/clock.js";
 import { ahli } from "../sim/ahli.js";
+import { screeningDto } from "../services/screening.js";
 import { BOOKING_INCLUDE, joinState, toBookingDto } from "../services/bookings.js";
 
 async function loadOwned(clientId: string, bookingId: string) {
@@ -29,6 +30,9 @@ export async function joinSession(clientId: string, bookingId: string) {
   const state = joinState(b.slot, now);
   if (state === "TOO_EARLY") throw forbidden("TOO_EARLY", "Ruang konsultasi baru bisa dimasuki 30 menit sebelum jadwal.");
   if (state === "ENDED") throw forbidden("ENDED", "Sesi ini sudah berakhir.");
+
+  // BR-23: the pre-session test is mandatory, for every mode, before the first entry.
+  if (b.status === "PAID" && !b.screening) throw forbidden("SCREENING_REQUIRED", "Isi tes awal dulu sebelum masuk ke sesi ya.");
 
   if (b.status === "PAID") {
     await prisma.booking.update({ where: { id: b.id }, data: { status: "IN_SESSION", joinedAt: now } }); // FA-32, FA-33
@@ -181,7 +185,7 @@ export async function endSession(clientId: string, bookingId: string) {
  * Only available for a scheduled (paid) booking.
  */
 export async function clientProfileForExpert(bookingId: string) {
-  const b = await prisma.booking.findUnique({ where: { id: bookingId }, include: { client: { include: { user: true } } } });
+  const b = await prisma.booking.findUnique({ where: { id: bookingId }, include: { client: { include: { user: true } }, screening: true } });
   if (!b) throw notFound("Pemesanan");
   if (b.status !== "PAID" && b.status !== "IN_SESSION") throw forbidden("NOT_AVAILABLE", "Profil klien hanya tersedia untuk sesi yang sudah terjadwal dan dibayar.");
   const c = b.client;
@@ -191,6 +195,7 @@ export async function clientProfileForExpert(bookingId: string) {
     occupation: c.occupation,
     concerns: parseList(c.concerns),
     description: b.description,
+    screening: b.screening ? screeningDto(b.screening) : null, // BR-23
   };
   if (b.anonymous) return { anonymous: true, ...profile };
   return { anonymous: false, ...profile, name: c.name, email: c.user.email, phone: c.user.phone, university: c.university };

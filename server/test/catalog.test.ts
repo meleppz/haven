@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { prisma } from "../src/db.js";
 import { seedDatabase } from "../src/seed/index.js";
-import { auth, http, resetAll } from "./helpers.js";
+import { auth, http, resetAll, screen } from "./helpers.js";
 
 type ExpertItem = { id: string; name: string; tarif: number; yearsExperience: number; type: string; nextSlotAt: string | null; ratingAvg: number; ratingCount: number; nearestDates: string[] };
 
@@ -77,6 +77,7 @@ describe("seed data (handoff §11)", () => {
     const search = (await http().get("/api/me/bookings?scope=history&q=sekar").set(auth(demoToken))).body.items;
     expect(search).toHaveLength(1);
 
+    await screen(up[0].id); // BR-23
     const join = await http().post(`/api/bookings/${up[0].id}/join`).set(auth(demoToken));
     expect(join.status).toBe(200);
   });

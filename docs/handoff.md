@@ -20,7 +20,7 @@
 | Phase | State | Notes |
 |---|---|---|
 | 0 Foundations | ✅ | Expo app, Figma tokens, fonts (Qanelas Soft + Figtree), component library, assets, server skeleton |
-| 1 Server core | ✅ | All of §7–§11 is implemented and tested (**89 vitest tests**, run `npm test` in `server/`) |
+| 1 Server core | ✅ | All of §7–§11 is implemented and tested (**102 vitest tests** as of Tes Awal, run `npm test` in `server/`) |
 | 2 Auth + assessment | ✅ | L81.1–5, L41.1–5 (incl. animated splashes), route guard, session restore |
 | 3 Discover | ✅ | L42 Beranda, L52 Katalog + Filter sheet, L51 Detail Psikolog (About / Appointment / Review) |
 | 4 Book and pay | ✅ | L82 Pemesanan, L31 Verifikasi (form, pending, verified state, success sheet), L83.1 Pembayaran, L83.2 Menunggu (QRIS + VA/transfer/e-wallet), L83.3 Berhasil (splash + PDF receipt) |
@@ -105,6 +105,13 @@ Demo login: `choso@haven.id` / `haven123`. OTP is always `1234`. A phone cannot 
 - Expert photos: the design only has a dog placeholder, used for every expert except Nadia (real photo). The detail hero shows the placeholder at its own size. Real photos can replace `server/public/photos/*` and the seed `photoUrl` values.
 - Payment logos (QRIS, BCA, GoPay, OVO, DANA) are PNGs in `assets/logos/` with a `paymentLogos` map in `lib/assets.ts`. They have a white background: place them on white cards.
 - Blurred background blobs (Figma ellipses with Gaussian blur) are drawn by `components/Backdrop.tsx` as radial gradients, because React Native has no blur filter.
+
+### Tes Awal (added after Phase 6, lecturer feedback; user approved)
+- **BR-23:** a paid booking cannot be joined until its pre-session test is filled (403 `SCREENING_REQUIRED`), in every mode. Booking and payment are not blocked. One test per booking, with consent.
+- Instrument: **SRQ-20** (20 yes/no items, last 30 days, flagged at 6 or more "Ya", as in Riskesdas). Wording verbatim from Prasetio et al., Jurnal Psikologi 49(1), 2022, in `server/src/services/screening.ts`; it uses "Saudara", an intentional exception to the "kamu" voice. PHQ-8 + GAD-7 was used briefly and replaced at the user's request.
+- API: `GET /screening`, `POST /bookings/:id/screening {answers[20] (0|1), consent:true}`; bookings and the expert's client profile carry `screening`.
+- App: `screening/[bookingId]` (no Figma frame; composed from existing components), entry points on Pembayaran Berhasil and the Ruang Konsultasi card, result in Detail Konsultasi.
+- Crisis help (approved by the user): item 17 = "Ya" shows `CrisisHelp` at once and on the result: 119 ext. 8 and healing119.id (Kemenkes). The LSTI deck and report do not describe this feature yet.
 
 ### Phase 4 notes (what was built and how)
 
@@ -685,6 +692,7 @@ IDs in brackets refer to the LSTI deck: FA = filtered action, SC = service candi
 - **BR-20 Reminder toast.** While the app is open, show the toast once when a paid session is ≤ 10 minutes away.
 - **BR-21 Settings.** `autoStudentPromo` pre-enables the promo toggle at booking (only if verified). `defaultAnonymous` pre-enables the anonymous toggle.
 - **BR-22 Server time.** All time-window decisions are made on the server using the **simulated clock** (§10). Responses include `serverNow` so the app can render countdowns without trusting the device clock.
+- **BR-23 Tes Awal** (added after Phase 6). The pre-session test is required before the first join, for every mode. It is a screening, never a diagnosis.
 
 **Booking status machine:** `AWAITING_PAYMENT → PAID → IN_SESSION → COMPLETED`, plus `AWAITING_PAYMENT → EXPIRED` and `PAID → CANCELLED`.
 

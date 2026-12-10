@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBooking } from "@/api/bookings";
 import { Button, ErrorState, Header, Skeleton, Text } from "@/components";
 import { errorMessage } from "@/features/auth/errors";
+import { ScreeningScores } from "@/features/sessions/ScreeningScores";
 import { MODE_LABEL, slashDate } from "@/lib/format";
 import { colors, fontFamily, layout } from "@/theme";
 
@@ -35,6 +36,14 @@ export default function DetailKonsultasi() {
             <KeyValue label="Durasi" value={b.durationMinutes ? `${b.durationMinutes} menit` : "-"} />
             <KeyValue label="Tanggal" value={slashDate(b.slot.startAt)} />
             <KeyValue label="Mode" value={MODE_LABEL[b.mode].replace(" Call", "")} />
+            {b.screening ? (
+              <View style={{ gap: 8 }}>
+                <Text color={colors.text.brandStrong} style={[base, { fontFamily: fontFamily.bodyBold }]}>
+                  Tes Awal :
+                </Text>
+                <ScreeningScores result={b.screening} />
+              </View>
+            ) : null}
             {b.notes ? (
               <>
                 <Paragraph label="Ringkasan Masalah" text={b.notes.summary} />

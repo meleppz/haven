@@ -54,6 +54,7 @@ export default function RootLayout() {
               {/* The booking is paid: no swipe back into the payment flow. */}
               <Stack.Screen name="payment/[bookingId]/success" options={{ ...fadeTransition, gestureEnabled: false }} />
               <Stack.Screen name="reschedule/[bookingId]" />
+              <Stack.Screen name="screening/[bookingId]" />
               <Stack.Screen name="history/index" />
               <Stack.Screen name="history/[bookingId]" />
               <Stack.Screen name="session/[bookingId]/waiting" />
