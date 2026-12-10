@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import { useAuth } from "@/features/auth/auth-store";
 import { API_URL } from "./config";
 
@@ -15,6 +16,22 @@ export class ApiError extends Error {
 
 type Options = { method?: string; body?: unknown; form?: FormData };
 
+/**
+ * File uploads on a phone. Expo's fetch reads a file part itself, and Expo Go denies it read access to files from the
+ * document picker; React Native's own XHR uploads the { uri } part natively.
+ */
+function sendForm(url: string, headers: Record<string, string>, form: FormData): Promise<Response> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", url);
+    for (const [k, v] of Object.entries(headers)) xhr.setRequestHeader(k, v);
+    xhr.onload = () => resolve(new Response(xhr.responseText, { status: xhr.status }));
+    xhr.onerror = () => reject(new Error("XHR upload failed"));
+    xhr.ontimeout = () => reject(new Error("XHR upload timed out"));
+    xhr.send(form);
+  });
+}
+
 export async function api<T>(path: string, opts: Options = {}): Promise<T> {
   const token = useAuth.getState().token;
   const headers: Record<string, string> = {};
@@ -23,12 +40,15 @@ export async function api<T>(path: string, opts: Options = {}): Promise<T> {
 
   let res: Response;
   try {
-    res = await fetch(`${API_URL}/api${path}`, {
+    if (opts.form && Platform.OS !== "web") res = await sendForm(`${API_URL}/api${path}`, headers, opts.form);
+    else res = await fetch(`${API_URL}/api${path}`, {
       method: opts.method ?? (opts.body !== undefined || opts.form ? "POST" : "GET"),
       headers,
       body: opts.form ?? (opts.body !== undefined ? JSON.stringify(opts.body) : undefined),
     });
-  } catch {
+  } catch (e) {
+    // The toast stays friendly; the real cause (connection, unreadable file, ...) goes to the Expo terminal in dev.
+    if (__DEV__) console.warn(`Request gagal: ${path} -> ${String(e)}`);
     throw new ApiError(0, "NETWORK", "Koneksi ke server belum tersambung. Coba lagi ya.");
   }
 

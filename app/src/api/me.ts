@@ -53,7 +53,7 @@ export function submitVerification(input: { name: string; university: string; ac
   form.append("university", input.university);
   form.append("acceptTerms", input.acceptTerms ? "true" : "false");
   if (input.proof) {
-    // Web hands us a real File; native FormData takes the { uri, name, type } shape.
+    // Web hands us a real File; on a phone React Native's { uri, name, type } shape is sent by `api` over XHR.
     if (input.proof.file) form.append("proof", input.proof.file, input.proof.name);
     else form.append("proof", { uri: input.proof.uri, name: input.proof.name, type: input.proof.mimeType } as unknown as Blob);
   }
