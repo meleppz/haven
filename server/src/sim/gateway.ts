@@ -7,6 +7,7 @@ import type { Invoice } from "../generated/prisma/client.js";
 import type { PayMethod } from "../generated/prisma/enums.js";
 import { conflict, notFound } from "../lib/errors.js";
 import { addMinutes } from "../lib/time.js";
+import * as midtrans from "../services/midtrans.js";
 import { clock } from "./clock.js";
 
 export type WebhookPayload = { invoiceRef: string; status: "PAID" | "FAILED" };
@@ -40,6 +41,13 @@ function destinationFor(method: PayMethod, ref: string, amount: number): string 
 
 export async function createInvoice(input: { bookingId: string; method: PayMethod; amount: number }): Promise<Invoice> {
   const ref = randomRef();
+  // Real gateway for QRIS / VA / e-wallet when configured. A manual bank transfer has no gateway product, so it stays simulated.
+  if (midtrans.handlesMethod(input.method)) {
+    const charged = await midtrans.charge(input.method, ref, input.amount, config.invoiceMinutes);
+    return prisma.invoice.create({
+      data: { ref, bookingId: input.bookingId, method: input.method, amount: input.amount, ...charged, provider: "MIDTRANS", expiresAt: addMinutes(clock.now(), config.invoiceMinutes) },
+    });
+  }
   return prisma.invoice.create({
     data: {
       ref,
@@ -58,6 +66,11 @@ export async function getInvoice(ref: string): Promise<Invoice | null> {
   if (inv && inv.status === "PENDING" && inv.expiresAt <= clock.now()) {
     return prisma.invoice.update({ where: { ref }, data: { status: "EXPIRED" } });
   }
+  // Midtrans owns the state of its invoices: ask it while ours is still pending.
+  if (inv && inv.status === "PENDING" && inv.provider === "MIDTRANS") {
+    const status = await midtrans.verifyStatus(ref, inv.amount);
+    if (status && status !== "PENDING") return prisma.invoice.update({ where: { ref }, data: { status } });
+  }
   return inv;
 }
 
@@ -65,6 +78,7 @@ export async function getInvoice(ref: string): Promise<Invoice | null> {
 export async function simulatePayment(ref: string, outcome: "success" | "fail") {
   const inv = await getInvoice(ref);
   if (!inv) throw notFound("Tagihan");
+  if (inv.provider === "MIDTRANS") throw conflict("USE_MIDTRANS_SIMULATOR", "Tagihan ini dibayar lewat simulator Midtrans ya.");
   if (inv.status !== "PENDING") throw conflict("INVOICE_NOT_PENDING", "Tagihan ini sudah tidak bisa dibayar.");
   const status = outcome === "success" ? "PAID" : "FAILED";
   await prisma.invoice.update({ where: { ref }, data: { status } });

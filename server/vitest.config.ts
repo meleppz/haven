@@ -14,6 +14,7 @@ export default defineConfig({
       UPLOAD_DIR: "uploads-test",
       JWT_SECRET: "test-secret",
       UNRESPONSIVE_AFTER_SEC: "60",
+      MIDTRANS_SERVER_KEY: "", // never call the real sandbox from tests
     },
   },
 });

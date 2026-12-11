@@ -167,6 +167,8 @@ model Invoice {
   method      PayMethod
   amount      Int
   destination String // QR payload / VA no / account / deeplink
+  provider    String        @default("SIM") // "SIM" (mock gateway) or "MIDTRANS"
+  payUrl      String? // Midtrans: QR image URL or e-wallet link
   status      InvoiceStatus @default(PENDING)
   expiresAt   DateTime
 }

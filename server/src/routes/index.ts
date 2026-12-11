@@ -111,6 +111,13 @@ api.post("/webhooks/payment", async (req, res) => {
   res.json(await handlePaymentWebhook(b.invoiceRef));
 });
 
+// Midtrans HTTP notification (needs a public URL, e.g. a tunnel). Its body is not trusted: only order_id is read and
+// handlePaymentWebhook re-verifies the status with Midtrans using Haven's own key (BR-12, S3).
+api.post("/webhooks/midtrans", async (req, res) => {
+  const b = parse(z.object({ order_id: z.string() }), req.body);
+  res.json(await handlePaymentWebhook(b.order_id));
+});
+
 // ---------------------------------------------------------------- simulation controls (DEMO_MODE only; they authenticate themselves where needed)
 if (config.demoMode) api.use("/dev", devRouter);
 

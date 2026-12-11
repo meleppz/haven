@@ -106,6 +106,13 @@ Demo login: `choso@haven.id` / `haven123`. OTP is always `1234`. A phone cannot 
 - Payment logos (QRIS, BCA, GoPay, OVO, DANA) are PNGs in `assets/logos/` with a `paymentLogos` map in `lib/assets.ts`. They have a white background: place them on white cards.
 - Blurred background blobs (Figma ellipses with Gaussian blur) are drawn by `components/Backdrop.tsx` as radial gradients, because React Native has no blur filter.
 
+### Midtrans sandbox (added after Phase 6, lecturer feedback on external services; user approved)
+- `server/src/services/midtrans.ts` (Core API, Basic auth with the Server Key). Used for QRIS (`qris`), VIRTUAL_ACCOUNT (BCA `bank_transfer`) and EWALLET (`gopay`) when `MIDTRANS_SERVER_KEY` is set; BANK_TRANSFER (manual transfer) and the no-key setup stay on the mock gateway. `Invoice.provider` (`SIM`/`MIDTRANS`) and `Invoice.payUrl` record which gateway owns an invoice.
+- Order id = invoice ref; expiry = `invoiceMinutes` via `custom_expiry`. Midtrans expiry runs on real time, not the simulated clock.
+- BR-12: Midtrans cannot reach a laptop, so the pending screen's poll (`GET /payments/:ref`) asks `GET /v2/{order_id}/status` and settles through `handlePaymentWebhook` (idempotent). PAID only on `settlement`/`capture` with `fraud_status` accept and a matching amount. `POST /webhooks/midtrans` exists for a tunnel setup; it reads only `order_id` and re-verifies. The notification signature is not checked: with this account's keys `SHA512(order_id+status_code+gross_amount+ServerKey)` did not match (likely the separate Signature Secret Key), and re-verification makes it unnecessary.
+- App: the pending screen shows "Bayar di Simulator Midtrans" (copies the QR image link or VA number, opens simulator.sandbox.midtrans.com); GoPay's "Buka Aplikasi" opens the deeplink. The demo "Berhasil/Gagal" buttons only show for mock invoices; `/dev/gateway/:ref/pay` refuses Midtrans invoices (409).
+- Tests use a fake Midtrans (`test/midtrans.test.ts`); `vitest.config.ts` blanks the key so tests never call the sandbox. Verified once end to end against the real sandbox (QRIS paid in the simulator -> booking PAID, receipt issued).
+
 ### Tes Awal (added after Phase 6, lecturer feedback; user approved)
 - **BR-23:** a paid booking cannot be joined until its pre-session test is filled (403 `SCREENING_REQUIRED`), in every mode. Booking and payment are not blocked. One test per booking, with consent.
 - Instrument: **SRQ-20** (20 yes/no items, last 30 days, flagged at 6 or more "Ya", as in Riskesdas). Wording verbatim from Prasetio et al., Jurnal Psikologi 49(1), 2022, in `server/src/services/screening.ts`; it uses "Saudara", an intentional exception to the "kamu" voice. PHQ-8 + GAD-7 was used briefly and replaced at the user's request.
@@ -236,7 +243,7 @@ Praktis & Fleksibel · Yakin & Sesuai · Transparansi · Terjangkau · Diterima 
 | App | **React Native + Expo**, TypeScript (strict), **expo-router**. Must run in **Expo Go**: no custom native modules. |
 | Backend | **Node.js + TypeScript + Express + Prisma + SQLite**, runs locally on the dev machine. |
 | Who uses the app | **Client (Klien) app only.** The expert (Ahli) side is played by a server-side **"Ahli simulator"** (§10). There is no admin panel. |
-| Payments | Simulated payment gateway inside the server (§10). No real money. |
+| Payments | Midtrans sandbox (Core API) for QRIS, VA and e-wallet when `MIDTRANS_SERVER_KEY` is set; otherwise the simulated gateway inside the server (§10). No real money either way. |
 | OTP | Simulated. The code is always `1234` in demo mode. |
 | Google sign-in | Simulated, using a mock account picker. |
 | Video/voice call | The user's own camera is real (expo-camera preview). The expert's feed is a placeholder. No WebRTC. |

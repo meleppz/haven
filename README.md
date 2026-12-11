@@ -2,7 +2,7 @@
 
 Haven is a mental-health teleconsultation prototype for Indonesian students and young workers. It lets a user discover licensed experts, book and pay for a session, and attend it by chat or video, all from a mobile app.
 
-This repository is a **working prototype**, not a production system. It is not deployed, and every external integration (payments, OTP, Google sign-in, video, realtime chat) is simulated locally so the full user journey can be demonstrated end to end.
+This repository is a **working prototype**, not a production system. It is not deployed. Payments can run against the real Midtrans sandbox (QRIS, BCA virtual account, GoPay); every other external integration (OTP, Google sign-in, video, realtime chat) is simulated locally so the full user journey can be demonstrated end to end.
 
 - Client: React Native + Expo (`app/`)
 - Server: Node.js + Express + Prisma + SQLite (`server/`)
@@ -14,7 +14,7 @@ This repository is a **working prototype**, not a production system. It is not d
 - **Discovery.** Home feed, expert catalog with search and filters, and expert detail pages (about, appointment slots, reviews).
 - **Booking.** Pick a slot and consultation mode, optionally book anonymously. Slots are locked atomically and unpaid bookings are held for 15 minutes.
 - **Student verification and pricing.** Upload a student document to unlock the 20% student discount. Prices are integer rupiah (for example 150.000 + 20.000 admin fee - 20% = 136.000).
-- **Payment.** Simulated gateway with QRIS, virtual account, bank transfer and e-wallet flows, status polling, and a PDF receipt.
+- **Payment.** Midtrans Core API in sandbox mode for QRIS, BCA virtual account and GoPay (paid in Midtrans' simulator, no real money), with a built-in mock gateway as fallback and for manual bank transfer. Status polling, re-verification, and a PDF receipt.
 - **Pre-session test.** The 20-question SRQ-20 screening is required before entering a session. The result is shared with the expert and is not a diagnosis. Answering yes to the question about ending one's life shows crisis contacts (119 ext. 8, healing119.id).
 - **Consultation.** Session room with a join window, waiting room, simulated video call, chat with a simulated expert, post-session summary and review.
 - **Sessions management.** Upcoming sessions, cancel and reschedule with a 48-hour rule, and consultation history.
@@ -64,6 +64,8 @@ Business logic lives on the server and uses a simulated clock. The app only disp
 
 ## Getting started
 
+> **Need help?** If the prototype does not run in Expo Go, or you need the values for the `.env` file (such as the Midtrans sandbox key), contact Melvin on LINE: `melvinn_ik`.
+
 ### Prerequisites
 
 - Node.js 22.13 or later and npm
@@ -95,6 +97,8 @@ Environment variables (`server/.env`):
 | `JWT_SECRET` | Token signing secret (optional) | development value |
 | `UNRESPONSIVE_AFTER_SEC` | Seconds before the "expert not responding" prompt | `600` (use `60` for a quick demo) |
 | `STUDENT_APPROVE_MS` | Delay of the simulated student approval | `2000` |
+| `MIDTRANS_SERVER_KEY` | Midtrans sandbox Server Key (Dashboard > Settings > Access Keys, Core API: Write). Empty uses the mock gateway. Never commit it | empty |
+| `MIDTRANS_BASE_URL` | Midtrans API base | `https://api.sandbox.midtrans.com` |
 
 ### 2. Start the app
 
@@ -120,7 +124,7 @@ Simulated integrations:
 
 | Real-world service | Prototype behavior |
 |---|---|
-| Payment gateway | Local mock gateway with webhook that is re-verified and idempotent |
+| Payment gateway | Midtrans sandbox when `MIDTRANS_SERVER_KEY` is set (pay in the Midtrans simulator from the payment screen); otherwise a local mock gateway. Either way the status is re-verified with the gateway and settlement is idempotent |
 | OTP | Fixed code `1234` |
 | Google sign-in | Selectable mock accounts |
 | Student verification | Auto-approved after about 2 seconds |
@@ -197,7 +201,6 @@ The app bundles Qanelas Soft and Qanelas Regular, which are commercial fonts. Ke
 ## Documentation
 
 - [docs/handoff.md](docs/handoff.md): full specification (screens, business rules, data model, API, simulation, seed data) and build status
-- [CLAUDE.md](CLAUDE.md): working rules for AI-assisted development in this repository
 - `docs/*.pdf`: design and presentation deliverables
 
 ## Known limitations

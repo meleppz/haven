@@ -8,6 +8,7 @@ import type { PayMethod } from "../generated/prisma/enums.js";
 import { conflict, forbidden, notFound } from "../lib/errors.js";
 import { wibDateKey } from "../lib/time.js";
 import { clock } from "../sim/clock.js";
+import { midtransEnabled, simulatorFor } from "../services/midtrans.js";
 import * as gateway from "../sim/gateway.js";
 import { BOOKING_INCLUDE, toBookingDto } from "../services/bookings.js";
 import { computePricing } from "../services/pricing.js";
@@ -38,7 +39,19 @@ export async function createInvoice(clientId: string, bookingId: string, method:
   if (!b.holdExpiresAt || b.holdExpiresAt < inv.expiresAt) {
     await prisma.booking.update({ where: { id: bookingId }, data: { holdExpiresAt: inv.expiresAt } });
   }
-  return { invoiceRef: inv.ref, method: inv.method, destination: inv.destination, amount: inv.amount, expiresAt: inv.expiresAt.toISOString(), pricing, serverNow: clock.now().toISOString() };
+  return {
+    invoiceRef: inv.ref,
+    method: inv.method,
+    destination: inv.destination,
+    amount: inv.amount,
+    expiresAt: inv.expiresAt.toISOString(),
+    pricing,
+    serverNow: clock.now().toISOString(),
+    gateway: inv.provider,
+    payUrl: inv.payUrl,
+    simulator: inv.provider === "MIDTRANS" ? simulatorFor(inv.method, inv.destination, inv.payUrl) : null,
+    midtransAvailable: midtransEnabled(), // lets a mock invoice point to the methods that use the Midtrans sandbox
+  };
 }
 
 /** Poll target for the "Menunggu Pembayaran" screen. */
@@ -46,8 +59,14 @@ export async function paymentStatus(clientId: string, ref: string) {
   await sweepExpired();
   const inv = await gateway.getInvoice(ref);
   if (!inv) throw notFound("Tagihan");
-  const b = await prisma.booking.findUniqueOrThrow({ where: { id: inv.bookingId } });
+  let b = await prisma.booking.findUniqueOrThrow({ where: { id: inv.bookingId } });
   if (b.clientId !== clientId) throw forbidden("NOT_OWNER", "Tagihan ini bukan milikmu.");
+  // Midtrans cannot reach a laptop with its webhook, so polling doubles as the notification: Haven pulls the
+  // verified status and settles the booking through the same idempotent path.
+  if (inv.provider === "MIDTRANS" && inv.status === "PAID" && b.status === "AWAITING_PAYMENT") {
+    await handlePaymentWebhook(inv.ref);
+    b = await prisma.booking.findUniqueOrThrow({ where: { id: inv.bookingId } });
+  }
   return { invoiceRef: inv.ref, status: inv.status, bookingStatus: b.status, expiresAt: inv.expiresAt.toISOString(), serverNow: clock.now().toISOString() };
 }
 

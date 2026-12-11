@@ -47,6 +47,13 @@ export type Invoice = {
   expiresAt: string;
   pricing: Pricing;
   serverNow: string;
+  /** "MIDTRANS" = real sandbox charge (QRIS, VA, e-wallet); "SIM" = the mock gateway. */
+  gateway: "MIDTRANS" | "SIM";
+  payUrl: string | null;
+  /** Sandbox only: the Midtrans simulator page, and what to paste into it. */
+  simulator: { openUrl: string; copyText: string | null } | null;
+  /** The server has a Midtrans key, so QRIS / VA / e-wallet go through its sandbox. */
+  midtransAvailable: boolean;
   bookingId: string; // added on the client so the pending screen can find its way back
 };
 

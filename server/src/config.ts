@@ -20,6 +20,10 @@ export const config = {
   ahliEnabled: env.AHLI_ENABLED !== "0", // tests switch the timer-driven simulator off
   gatewayWebhookUrl: env.GATEWAY_WEBHOOK_URL ?? `http://127.0.0.1:${env.PORT ?? 3000}/api/webhooks/payment`,
 
+  // Real payment gateway (Midtrans Core API). Empty key = the mock gateway handles every method.
+  midtransServerKey: env.MIDTRANS_SERVER_KEY ?? "",
+  midtransBaseUrl: env.MIDTRANS_BASE_URL ?? "https://api.sandbox.midtrans.com",
+
   jwtSecret: env.JWT_SECRET ?? "haven-dev-secret",
   uploadDir: env.UPLOAD_DIR ?? "uploads",
   maxUploadBytes: 10 * 1024 * 1024, // BR-11

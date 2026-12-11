@@ -4,7 +4,7 @@ import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import * as Sharing from "expo-sharing";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
-import { Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Linking, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { captureRef } from "react-native-view-shot";
@@ -120,6 +120,23 @@ function Pending({ inv }: { inv: Invoice }) {
     }
   };
 
+  // Midtrans sandbox: pay in its web simulator (no real money). The QR image link or VA number is copied first.
+  const openSimulator = async () => {
+    if (!inv.simulator) return;
+    if (inv.simulator.copyText) await Clipboard.setStringAsync(inv.simulator.copyText);
+    toast.show({
+      kind: "info",
+      title: "Membuka simulator Midtrans",
+      body: inv.simulator.copyText ? (inv.method === "QRIS" ? "Link gambar QR sudah disalin, tempel di simulator lalu bayar ya." : "Nomor VA sudah disalin, tempel di simulator lalu bayar ya.") : undefined,
+    });
+    await Linking.openURL(inv.simulator.openUrl);
+  };
+
+  const openWallet = () => {
+    if (inv.gateway === "MIDTRANS" && inv.payUrl) void Linking.openURL(inv.payUrl);
+    else toast.show({ kind: "info", title: "Buka aplikasi e-wallet", body: "Di prototipe ini, pakai tombol simulasi untuk membayar ya." });
+  };
+
   const countdown = (
     <Text variant="bodyM" color={colors.text.brandStrong} style={{ textAlign: "center", letterSpacing: -0.32, lineHeight: 23 }}>
       Selesaikan pembayaran dalam <Text variant="bodyM" color={colors.text.brandStrong} style={{ fontFamily: fontFamily.bodyBold }}>{mmss(remaining)}</Text>
@@ -151,7 +168,9 @@ function Pending({ inv }: { inv: Invoice }) {
             </Text>
             {inv.method === "EWALLET" ? (
               <Text variant="bodyM" color={colors.text.secondary}>
-                Bayar {rupiah(inv.amount)} lewat aplikasi e-wallet pilihanmu (DANA, gopay, OVO).
+                {inv.gateway === "MIDTRANS"
+                  ? `Bayar ${rupiah(inv.amount)} lewat GoPay. Tekan "Buka Aplikasi" untuk melanjutkan.`
+                  : `Bayar ${rupiah(inv.amount)} lewat aplikasi e-wallet pilihanmu (DANA, gopay, OVO).`}
               </Text>
             ) : (
               <>
@@ -183,7 +202,32 @@ function Pending({ inv }: { inv: Invoice }) {
           </PanelCard>
         ) : null}
 
-        {DEMO_MODE && st === "PENDING" ? (
+        {inv.simulator && st === "PENDING" && inv.method !== "EWALLET" ? (
+          <PanelCard style={{ padding: 16, gap: 8 }}>
+            {inv.method === "QRIS" ? (
+              <Text variant="bodyS" color={colors.text.error} style={{ fontFamily: fontFamily.bodyBold }}>
+                Jangan scan QR ini dengan aplikasi e-wallet sungguhan (GoPay, OVO, DANA, dan lainnya). Ini QR uji coba.
+              </Text>
+            ) : null}
+            <Text variant="bodyS" color={colors.text.secondary}>
+              Mode uji Midtrans: tidak ada uang sungguhan. Bayar lewat simulator, lalu kembali ke sini. Statusnya diperbarui otomatis.
+            </Text>
+            {inv.method === "QRIS" && inv.simulator.copyText ? (
+              <Button label="Salin Link Gambar QR" variant="outline" onPress={() => void copy(inv.simulator?.copyText ?? "")} />
+            ) : null}
+            <Button label="Bayar di Simulator Midtrans" variant="outline" onPress={() => void openSimulator()} />
+          </PanelCard>
+        ) : null}
+
+        {inv.method === "BANK_TRANSFER" && inv.midtransAvailable && st === "PENDING" ? (
+          <PanelCard style={{ padding: 16 }}>
+            <Text variant="bodyS" color={colors.text.secondary}>
+              Transfer Bank belum bisa disimulasikan dengan sandbox Midtrans. Untuk mencoba sandbox Midtrans, pilih QRIS, Virtual Account, atau E-Wallet ya.
+            </Text>
+          </PanelCard>
+        ) : null}
+
+        {DEMO_MODE && st === "PENDING" && inv.gateway !== "MIDTRANS" ? (
           <View style={styles.dev}>
             <Text variant="bodyXs" color={colors.text.secondary}>
               Simulasikan:
@@ -207,7 +251,7 @@ function Pending({ inv }: { inv: Invoice }) {
 
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) + 14 }]}>
         {inv.method === "QRIS" ? <Button label="Unduh Kode QR" onPress={downloadQr} /> : null}
-        {inv.method === "EWALLET" ? <Button label="Buka Aplikasi" onPress={() => toast.show({ kind: "info", title: "Buka aplikasi e-wallet", body: "Di prototipe ini, pakai tombol simulasi untuk membayar ya." })} /> : null}
+        {inv.method === "EWALLET" ? <Button label="Buka Aplikasi" onPress={openWallet} /> : null}
         <Button label="Ganti Metode Pembayaran" variant="outline" onPress={() => router.back()} />
       </View>
 
